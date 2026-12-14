@@ -27,6 +27,23 @@ class CopyTests(unittest.TestCase):
             code = rc.main([str(self.src), str(self.dst), "--json", *args])
         return code, json.loads(buf.getvalue())
 
+    def test_display_missing_unicode(self):
+        name = "雪山 01.MOV"
+        (self.src / name).touch()
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = rc.main([str(self.src), str(self.dst)])
+        self.assertEqual(code, 1)
+        self.assertIn(repr(name), out.getvalue())
+        self.assertIn(name, self.run_cli()[1]["missing"])
+
+    def test_display_controls(self):
+        self.assertEqual(rc.display("雪\n山", io.StringIO()), r"'雪\n山'")
+
+    def test_display_legacy_encoding(self):
+        stream = io.TextIOWrapper(io.BytesIO(), encoding="ascii")
+        self.assertEqual(rc.display("雪山", stream), ascii("雪山"))
+
     def test_identical_across_chunks(self):
         with patch.object(rc, "CHUNK", 2):
             code, result = self.run_cli()

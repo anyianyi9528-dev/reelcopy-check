@@ -88,6 +88,15 @@ def verify(source, copy, exact=False):
     }
 
 
+def display(value, stream):
+    """Show printable names and escape characters the terminal cannot encode."""
+    text = repr(value)
+    encoding = getattr(stream, "encoding", None)
+    if encoding:
+        return text.encode(encoding, errors="backslashreplace").decode(encoding)
+    return text
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
@@ -102,14 +111,14 @@ def main(argv=None):
     if args.json:
         print(json.dumps(report, sort_keys=True))
     elif report["status"] == "error":
-        print("ERROR", ascii(report["message"]), file=sys.stderr)
+        print("ERROR", display(report["message"], sys.stderr), file=sys.stderr)
     else:
         for name in report["missing"]:
-            print("MISSING", ascii(name))
+            print("MISSING", display(name, sys.stdout))
         for item in report["changed"]:
-            print("CHANGED", item["reason"], ascii(item["path"]))
+            print("CHANGED", item["reason"], display(item["path"], sys.stdout))
         for name in report["extra"]:
-            print("EXTRA", ascii(name))
+            print("EXTRA", display(name, sys.stdout))
         print(f"{report['status'].upper()}  {report['matched']}/{report['source_files']} "
               f"source files verified  {report['matched_bytes']} bytes  "
               f"{len(report['extra'])} extra")
